@@ -49,7 +49,7 @@ export function identiteHTML(i, attr) {
     ${champ("prenom", "Prénom", "Léa")}${champ("nom", "Nom", "MARTIN")}${champ("classe", "Classe", "4e B")}
     <label class="case binome"><input type="checkbox" ${attr}="binome" ${i.binome ? "checked" : ""}><span>Nous travaillons en binôme</span></label>
     ${i.binome ? `${champ("prenom2", "Prénom (élève 2)", "Tom")}${champ("nom2", "Nom (élève 2)", "DUPONT")}` : ""}
-    <p class="aide">Ces informations restent sur cet ordinateur et s'effacent avec « Recommencer ».</p>
+    <p class="aide">Ces informations restent sur cet ordinateur, dans le travail de votre binôme, et s’effacent 3 semaines après la dernière modification.</p>
   </fieldset>`;
 }
 
