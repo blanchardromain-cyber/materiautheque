@@ -54,6 +54,15 @@ Placée après « J'observe », en trois temps :
 
 Les textes viennent de `data/familles.json` (`origine`, `explication`, `questionSousFamille`) et de `noteFamille` dans `data/materiaux.json`. Un parcours enregistré avant cette étape est recalé automatiquement.
 
+## Écran d'entrée : commencer ou reprendre (depuis le 27/11/2026)
+
+À l'ouverture, un binôme arrive sur un écran d'entrée et ne voit jamais le travail du groupe précédent :
+
+- **Nous commençons** (prénom(s) et classe) : un parcours vierge, propre à ce binôme. Les prénoms et la classe sont repris dans la fiche à imprimer.
+- **Nous reprenons notre travail** : la liste des travaux enregistrés sur cet ordinateur, dans cette session Windows (prénoms, classe, étape atteinte, date). Pour reprendre, il faut donc le **même poste** et la **même session** qu'à la séance précédente.
+
+Recharger la page garde le travail ouvert ; un nouvel onglet ou un navigateur relancé revient à l'écran d'entrée. Le bouton « Changer de binôme » (en-tête) enregistre et revient à l'entrée. Un travail non modifié depuis 3 semaines est effacé. Le parcours enregistré avant cette version est proposé à la reprise, avec les prénoms trouvés. Code : `app/travaux.js` (tests : `tests/travaux.test.mjs`) ; essai dans Chrome : `node outils/essai-reprise.mjs`.
+
 ## Bibliothèque de pièces (4e)
 
 À l'accueil 4e, « Choisir une autre pièce » ouvre la bibliothèque. Chaque pièce garde son propre travail en cours (la turbine garde son enregistrement d'origine).
