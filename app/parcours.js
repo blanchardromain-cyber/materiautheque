@@ -11,6 +11,7 @@ import {
 } from "./commun.js";
 import { creerCinquieme } from "./cinquieme.js";
 import { creerClasser } from "./classer.js";
+import { creerTravaux } from "./travaux.js";
 
 // Un enregistrement par niveau, et en 4e par pièce : changer de niveau ou de pièce ne perd pas le travail.
 // La turbine garde sa clé d'origine : les parcours en cours sur les postes sont conservés.
@@ -30,6 +31,14 @@ let robinetOuvert = false;
 let bibliothequeOuverte = false;
 let C5; // niveau 5e
 let CL; // étape « Je classe », commune aux niveaux
+// Travaux par binôme (voir travaux.js) : toutes les clés du parcours portent le préfixe du travail ouvert.
+let T = null;
+let entree = false; // écran d'entrée « Nous commençons / Nous reprenons »
+const k = (base) => (T ? T.prefixe() : "") + base;
+const etiquetteIdent = (e) => ({
+  prenoms: [e.ident?.prenom, e.ident?.prenom2].filter(Boolean).join(" et ") || "Travail sans nom",
+  classe: e.ident?.classe || "",
+});
 
 function nouvelEtat(niveau = 4, composant = PIECE_DEFAUT) {
   return { schema: SCHEMA, niveau, composant: niveau === 5 ? null : composant, etape: 0, max: 0, contraintes: {}, contraintesVues: false, ordre: null, ordreCriteres: null, classement: {}, criteresVus: false, justif: {},
@@ -63,22 +72,28 @@ const objet = () => D.objets.find((o) => o.id === S.objet);
 const formeProto = () => (S.formePrototype ? { ...S, forme: S.formePrototype } : S);
 
 function sauver() {
+  if (entree) return;
   try {
-    localStorage.setItem(cle(etat.niveau, etat.composant), JSON.stringify(etat));
-    localStorage.setItem(CLE_NIVEAU, String(etat.niveau));
-    if (etat.niveau === 4) localStorage.setItem(CLE_PIECE, etat.composant);
+    localStorage.setItem(k(cle(etat.niveau, etat.composant)), JSON.stringify(etat));
+    localStorage.setItem(k(CLE_NIVEAU), String(etat.niveau));
+    if (etat.niveau === 4) localStorage.setItem(k(CLE_PIECE), etat.composant);
   } catch { /* stockage indisponible */ }
+  const titres = etat.niveau === 5 ? (C5?.titres || []) : ETAPES;
+  T?.toucher({
+    ...etiquetteIdent(etat),
+    avancement: etat.max ? `${etat.niveau === 5 ? "5e · " : ""}étape ${etat.max} · ${titres[etat.max - 1] || ""}`.trim() : "pas commencé",
+  });
 }
 function charger(niveau, composant = PIECE_DEFAUT) {
   try {
-    const e = JSON.parse(localStorage.getItem(cle(niveau, composant)));
+    const e = JSON.parse(localStorage.getItem(k(cle(niveau, composant))));
     if (e && e.niveau === niveau && (niveau === 5 || (e.composant || PIECE_DEFAUT) === composant)) return { ...nouvelEtat(niveau, composant), ...recaler(e) };
   } catch { /* stockage indisponible */ }
   return nouvelEtat(niveau, composant);
 }
 const pieceValide = (id) => D.composants.some((s) => s.id === id && s.objet && (s.niveaux || [5, 4, 3]).includes(4));
 function pieceMemorisee() {
-  try { const id = localStorage.getItem(CLE_PIECE); if (pieceValide(id)) return id; } catch { /* stockage indisponible */ }
+  try { const id = localStorage.getItem(k(CLE_PIECE)); if (pieceValide(id)) return id; } catch { /* stockage indisponible */ }
   return PIECE_DEFAUT;
 }
 // Parcours enregistré avant l'ajout de « Je classe » : les étapes 2 et suivantes avancent d'un cran.
@@ -93,7 +108,7 @@ function recaler(e) {
 
 function restaurer() {
   let n = 4;
-  try { n = Number(localStorage.getItem(CLE_NIVEAU)) || 4; } catch { /* stockage indisponible */ }
+  try { n = Number(localStorage.getItem(k(CLE_NIVEAU))) || 4; } catch { /* stockage indisponible */ }
   etat = charger(NIVEAUX_ACTIFS.includes(n) ? n : 4, pieceMemorisee());
 }
 const scenarioCourant = () => (etat.niveau === 5
@@ -602,8 +617,79 @@ function etape5() {
   </section>`;
 }
 
+// ---------- Écran d'entrée : un binôme commence, ou reprend son travail ----------
+function ecranEntree(message = "") {
+  const travaux = T ? T.liste() : [];
+  const date = (ms) => new Date(ms).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  const lignes = travaux.map((t) => `<li><button type="button" class="travail" data-reprendre="${esc(t.id)}">
+      <span class="travail-nom"><strong>${esc(t.prenoms)}</strong>${t.classe ? ` · ${esc(t.classe)}` : ""}</span>
+      <span class="travail-etat">${esc(t.avancement || "")} · ${esc(date(t.maj))}</span></button></li>`).join("");
+  return `<section class="entree" aria-labelledby="entree-titre">
+    <h1 id="entree-titre">Matériauthèque</h1>
+    <div class="entree-choix">
+      <form class="entree-bloc" data-form="commencer" novalidate>
+        <h2>Nous commençons</h2>
+        <p>Un nouveau parcours, depuis le début.</p>
+        <label>Prénom<input id="entree-prenom" type="text" autocomplete="off" maxlength="40" placeholder="Léa" required></label>
+        <label>Prénom de l'élève 2 <small>(en binôme)</small><input id="entree-prenom2" type="text" autocomplete="off" maxlength="40" placeholder="Tom"></label>
+        <label>Classe<input id="entree-classe" type="text" autocomplete="off" maxlength="10" placeholder="4e B" required></label>
+        ${message ? `<p class="retour ko" id="entree-message" role="alert">${esc(message)}</p>` : ""}
+        <button type="submit" class="bouton">Commencer</button>
+      </form>
+      <div class="entree-bloc">
+        <h2>Nous reprenons notre travail</h2>
+        ${travaux.length
+          ? `<p>Pour finir un travail commencé à une séance précédente, sur cet ordinateur :</p><ul class="travaux">${lignes}</ul>`
+          : `<p class="aide">Aucun travail enregistré sur cet ordinateur avec cette session.</p>`}
+        <p class="aide">Un travail reste sur cet ordinateur, dans cette session, 3 semaines après la dernière modification.</p>
+      </div>
+    </div>
+  </section>`;
+}
+
+function commencer() {
+  const v = (id) => ($(id)?.value || "").trim();
+  const p1 = formaterIdent("prenom", v("#entree-prenom")), p2 = formaterIdent("prenom2", v("#entree-prenom2")), cl = formaterIdent("classe", v("#entree-classe"));
+  if (!p1 || !cl) { rendreEntree("Écris au moins ton prénom et ta classe."); $(p1 ? "#entree-classe" : "#entree-prenom")?.focus(); return; }
+  T.creer({ prenoms: [p1, p2].filter(Boolean).join(" et "), classe: cl });
+  const q = new URLSearchParams(location.search);
+  const n = Number(q.get("niveau")), c = q.get("composant");
+  etat = nouvelEtat(NIVEAUX_ACTIFS.includes(n) ? n : 4, pieceValide(c) ? c : PIECE_DEFAUT);
+  etat.ident = { prenom: p1, classe: cl, ...(p2 ? { binome: true, prenom2: p2 } : {}) };
+  entree = false;
+  S = scenarioCourant();
+  sauver();
+  rendre();
+  $("#scene").focus();
+}
+function reprendre(id) {
+  T.ouvrir(id);
+  entree = false;
+  restaurer();
+  S = scenarioCourant();
+  rendre();
+  $("#scene").focus();
+}
+function changerBinome() {
+  sauver();
+  T?.fermer();
+  entree = true;
+  bibliothequeOuverte = false;
+  rendreEntree();
+  $("#entree-prenom")?.focus();
+}
+function rendreEntree(message) {
+  $("#piece").textContent = "";
+  $("#niveau").hidden = true;
+  $("#etapes").innerHTML = "";
+  $("#changer-binome").hidden = true;
+  $("#scene").innerHTML = ecranEntree(message);
+}
+
 // ---------- Rendu et événements ----------
 function rendre() {
+  if (entree) return rendreEntree();
+  $("#changer-binome").hidden = false;
   rendreEntete();
   const vues = etat.niveau === 5 ? [accueil, ...C5.etapes] : [accueil, etape1, CL.etape, etape2, etape3, etape4, etape5];
   $("#scene").innerHTML = vues[etat.etape]();
@@ -617,6 +703,9 @@ function brancher() {
     if (b.dataset.niveau) return changerNiveau(Number(b.dataset.niveau));
     if (b.dataset.composant) return changerPiece(b.dataset.composant);
     if (b.id === "theme") return basculerTheme();
+    if (b.dataset.reprendre) return reprendre(b.dataset.reprendre);
+    if (b.id === "changer-binome") return changerBinome();
+    if (entree) return;
     if (etat.niveau === 5) return; // les commandes de la 5e sont gérées par cinquieme.js
     if (b.dataset.activer) {
       const id = b.dataset.activer;
@@ -640,7 +729,11 @@ function brancher() {
     if (action === "valider-choix") validerChoix();
     if (action === "fermer-consequence") $("#consequence").close();
     if (action === "imprimer") enregistrer(b);
-    if (action === "recommencer" && confirm("Effacer ton travail et recommencer ?")) { etat = nouvelEtat(etat.niveau, etat.composant); sauver(); aller(0); }
+    if (action === "recommencer" && confirm("Effacer ton travail et recommencer ?")) { etat = { ...nouvelEtat(etat.niveau, etat.composant), ident: etat.ident }; sauver(); aller(0); }
+  });
+
+  document.addEventListener("submit", (e) => {
+    if (e.target.dataset.form === "commencer") { e.preventDefault(); commencer(); }
   });
 
   document.addEventListener("change", (e) => {
@@ -728,12 +821,22 @@ async function demarrer() {
     $("#scene").innerHTML = `<p class="retour ko">Les données n'ont pas pu être chargées : ${esc(err.message)}. Ouvre l'application par son adresse web, pas en double-cliquant sur le fichier.</p>`;
     return;
   }
-  restaurer();
-  const q = new URLSearchParams(location.search);
-  const n = Number(q.get("niveau"));
-  if (NIVEAUX_ACTIFS.includes(n) && n !== etat.niveau) etat = charger(n, pieceMemorisee());
-  const c = q.get("composant");
-  if (pieceValide(c) && (etat.niveau !== 4 || c !== etat.composant)) etat = charger(4, c);
+  // Travaux par binôme : un nouvel onglet arrive sur l'écran d'entrée ; recharger la page garde le travail ouvert.
+  let ls = null, ss = null;
+  try { ls = localStorage; ss = sessionStorage; } catch { /* stockage indisponible : travail en mémoire seulement */ }
+  T = creerTravaux(ls, ss);
+  T.migrer(etiquetteIdent);
+  T.purger();
+  if (T.courant()) {
+    restaurer();
+    const q = new URLSearchParams(location.search);
+    const n = Number(q.get("niveau"));
+    if (NIVEAUX_ACTIFS.includes(n) && n !== etat.niveau) etat = charger(n, pieceMemorisee());
+    const c = q.get("composant");
+    if (pieceValide(c) && (etat.niveau !== 4 || c !== etat.composant)) etat = charger(4, c);
+  } else {
+    entree = true;
+  }
   S = scenarioCourant();
   CL = creerClasser({ etat: () => etat, D: () => D, S: () => S, sauver, rendreGarderFocus });
   C5 = creerCinquieme({
