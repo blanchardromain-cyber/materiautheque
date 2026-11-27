@@ -87,6 +87,20 @@ main { max-width: 1240px; margin: 0 auto; padding: 28px 24px 120px; outline: non
 
 /* Accueil */
 .accueil { display: grid; grid-template-columns: 1.3fr 1fr; gap: 40px; align-items: center; min-height: 70vh; }
+/* Écran d'entrée : un binôme commence, ou reprend son travail */
+.entree { max-width: 980px; margin: 20px auto; }
+.entree h1 { margin: 0 0 16px; }
+.entree-choix { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; }
+.entree-bloc { border: 1px solid var(--trait); border-radius: var(--r); background: var(--surface); padding: 16px 20px 20px; display: grid; gap: 10px; }
+.entree-bloc h2 { margin: 0; }
+.entree-bloc p { margin: 0; }
+.entree-bloc label { display: grid; gap: 4px; font-weight: 700; }
+.entree-bloc input { min-height: 44px; padding: 6px 10px; border: 1px solid var(--trait); border-radius: 8px; background: var(--surface-2); color: var(--encre); font: inherit; font-weight: 400; }
+.travaux { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.travail { width: 100%; text-align: left; display: grid; gap: 2px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--trait); border-radius: 8px; background: var(--surface-2); color: var(--encre); font: inherit; cursor: pointer; }
+.travail:hover { border-color: var(--encre); }
+.travail-etat { color: var(--encre-2); font-size: .9rem; }
+@media (max-width: 760px) { .entree-choix { grid-template-columns: 1fr; } }
 .accueil-visuel .turbine { width: 100%; max-width: 420px; }
 .accueil-visuel .turbine-rotor { animation: tourne 14s linear infinite; }
 .choix-niveau { border: 0; padding: 0; margin: 24px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
