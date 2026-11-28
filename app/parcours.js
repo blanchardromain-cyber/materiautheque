@@ -12,6 +12,7 @@ import {
 import { creerCinquieme } from "./cinquieme.js";
 import { creerClasser } from "./classer.js";
 import { creerTravaux } from "./travaux.js";
+import { rendreCatalogue } from "./catalogue.js";
 
 // Un enregistrement par niveau, et en 4e par pièce : changer de niveau ou de pièce ne perd pas le travail.
 // La turbine garde sa clé d'origine : les parcours en cours sur les postes sont conservés.
@@ -819,6 +820,12 @@ async function demarrer() {
     D = await chargerDonnees();
   } catch (err) {
     $("#scene").innerHTML = `<p class="retour ko">Les données n'ont pas pu être chargées : ${esc(err.message)}. Ouvre l'application par son adresse web, pas en double-cliquant sur le fichier.</p>`;
+    return;
+  }
+  // ?catalogue : le tableau de toutes les propriétés, sans parcours ni travail enregistré.
+  if (new URLSearchParams(location.search).has("catalogue")) {
+    document.addEventListener("click", (e) => { if (e.target.closest("#theme")) basculerTheme(); });
+    rendreCatalogue(D, 4);
     return;
   }
   // Travaux par binôme : un nouvel onglet arrive sur l'écran d'entrée ; recharger la page garde le travail ouvert.
