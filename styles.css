@@ -622,3 +622,17 @@ dialog::backdrop { background: rgba(16, 22, 29, .7); }
 .ligne-nom small { display: block; font-weight: 400; color: var(--encre-2); font-size: .82rem; }
 .boite-tri .picto-objet { width: 28px; height: 28px; border-radius: 6px; vertical-align: middle; margin-right: 6px; }
 .boite-tri .picto-objet svg { width: 24px; height: 24px; }
+
+/* ---------- Catalogue des matériaux (?catalogue) ---------- */
+.catalogue { max-width: 1400px; margin: 0 auto; padding: 20px 16px 40px; }
+.catalogue h1 { font-size: 1.6rem; margin: 0 0 6px; }
+.cat-filtre { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-weight: 700; margin: 12px 0 4px; }
+.cat-filtre input { font: inherit; font-weight: 400; padding: 8px 10px; border: 2px solid currentColor; border-radius: 8px; min-width: 240px; }
+.catalogue-table { font-variant-numeric: tabular-nums; }
+.catalogue-table tbody th { border-left: 6px solid var(--famille); text-align: left; white-space: nowrap; }
+.catalogue-table td { white-space: nowrap; }
+.cat-nom { display: block; font-weight: 700; }
+.cat-courant, .cat-sous { font-size: .85em; opacity: .8; }
+.note-chiffre { font-weight: 700; }
+.catalogue-table tbody tr:focus-within, .catalogue-table tbody tr:hover { outline: 3px solid var(--famille); outline-offset: -3px; }
+.catalogue-table tbody th, .catalogue-table thead th:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); }
